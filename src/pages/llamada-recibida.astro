@@ -6,7 +6,6 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     titulo="Llamada agendada"
     noindex={true}
     scripts={false}
-    trackEvento="Schedule"
 >
     <h1
         class="titulo-breaker titulo-breaker--bg-claro"
@@ -28,6 +27,40 @@ import BaseLayout from "../layouts/BaseLayout.astro";
             guardarla en tu calendario (si no la ves revisa la carpeta de spam).
         </p>
     </div>
+
+    {/* Evento del pixel según la pregunta filtro del popup de /agenda
+        («¿qué cualidad digo que quiero en un closer?»). Schedule es la
+        conversión que optimiza la campaña, así que solo lo cuenta quien
+        demuestra haber visto el anuncio: su respuesta nombra lo que se dice
+        en el vídeo («closers sin miedo que se atrevan a lanzar al mercado su
+        propio proyecto»). Quien responde otra cosa agenda igual, pero manda
+        AgendaSinFiltro, un evento propio que Meta no optimiza. Sin respuesta
+        guardada (llega desde /recursos, que no lleva la pregunta, o por
+        enlace directo) se manda Schedule, como antes. La comparación va en
+        minúsculas y sin tildes, y las raíces son generosas a propósito (b/v,
+        conjugaciones): un falso positivo cuesta menos que dejar fuera a
+        quien lo entendió y lo escribió a su manera. Provisional hasta
+        llevar la cualificación a un CRM conectado con Meta. */}
+    <script is:inline>
+        (() => {
+            let respuesta = null;
+            try {
+                respuesta = sessionStorage.getItem("lead_respuesta_filtro");
+            } catch (_) {}
+            const normalizada = (respuesta || "")
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[̀-ͯ]/g, "");
+            const PALABRAS_DEL_VIDEO =
+                /atre[vb]|mied|valien|valent|coraj|osad|arriesg|lanz|emprend|propio proyecto|proyecto propio/;
+            const evento =
+                respuesta === null || PALABRAS_DEL_VIDEO.test(normalizada)
+                    ? "Schedule"
+                    : "AgendaSinFiltro";
+            if (evento === "Schedule") fbq("track", "Schedule");
+            else fbq("trackCustom", "AgendaSinFiltro");
+        })();
+    </script>
 
     <script is:inline>
         (() => {
