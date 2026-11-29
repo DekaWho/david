@@ -358,11 +358,6 @@ const {
                 Promise.all(envios),
                 new Promise((listo) => setTimeout(listo, 2500)),
             ]);
-            /* La thank-you repite al visitante el día y la hora que acaba de
-               elegir. */
-            try {
-                sessionStorage.setItem("lead_cita", `${eleccion.fecha} ${eleccion.hora}`);
-            } catch (_) {}
             window.location.href = form.dataset.success || "/";
         });
     });
