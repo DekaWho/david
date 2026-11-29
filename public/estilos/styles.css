@@ -5473,10 +5473,16 @@ button.block--calendario {
     display: none;
 }
 
+/* Aviso de zona horaria en su propia línea y en rojo: entran leads desde
+   fuera de España (anuncio con IP de Tailandia) que pueden tomar las horas
+   por las suyas. Antes iba entre paréntesis, pequeño y en gris, y se pasaba
+   por alto. */
 .elegir-hora-zona {
-    font-weight: 400;
-    font-size: clamp(0.7rem, 0.75vw, 0.8rem);
-    color: color-mix(in srgb, var(--negro) 55%, transparent);
+    display: block;
+    margin-top: 0.15rem;
+    font-weight: 600;
+    font-size: clamp(0.9rem, 1.3vw, 1rem);
+    color: var(--rojo);
 }
 
 .elegir-hora-chips {
