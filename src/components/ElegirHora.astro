@@ -15,7 +15,12 @@
    - Google Calendar: un Apps Script publicado como web app en la cuenta de
      David que crea la cita e invita al lead. Su código y cómo publicarlo
      están en snippets/apps-script-agenda.md. Con CALENDARIO_URL vacío este
-     envío se omite y la hora queda solo en MailerLite. */
+     envío se omite y la hora queda solo en MailerLite.
+     El script además vuelve a mandar al lead al mismo form de MailerLite,
+     desde el servidor: es la red de seguridad del envío anterior, que sale
+     del navegador y puede perderse sin aviso (pasó con leads reales: cita
+     en el calendario y nadie en MailerLite). Por eso este envío lleva
+     también el form-id, las UTM y el referrer. */
 const CALENDARIO_URL =
     "https://script.google.com/macros/s/AKfycbyRKF1b6Sb2k1NQ0wP1DLzK6v8i2GSLdmDl036JrxpCMAyVTIlmu5a4oXWvUcOVWvgd/exec";
 const ML_ACCOUNT_ID = "1628594";
@@ -335,6 +340,11 @@ const {
                             telefono: lead.telefono,
                             fecha: eleccion.fecha,
                             hora: eleccion.hora,
+                            form: lead.formId,
+                            utm_source: leer("utm_source"),
+                            utm_medium: leer("utm_medium"),
+                            utm_content: leer("utm_content"),
+                            referrer: leer("referrer"),
                         }),
                     ),
                 );
