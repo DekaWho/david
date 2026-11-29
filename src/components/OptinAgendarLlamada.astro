@@ -25,6 +25,9 @@ const {
     contacto = true,
     botonTextoPaso2 = "Continuar",
     successUrl = "/elegir-hora",
+    // Filtro para quien agenda sin haber visto el anuncio entero: la
+    // respuesta está en el vídeo («que se atrevan», «que no tengan miedo»).
+    preguntaFiltro = "En el anuncio en vídeo, ¿qué cualidad digo que quiero en un closer?",
     ...rest
 } = Astro.props;
 ---
@@ -37,5 +40,6 @@ const {
     contacto={contacto}
     botonTextoPaso2={botonTextoPaso2}
     successUrl={successUrl}
+    preguntaFiltro={preguntaFiltro}
     formId={AGENDA_FORM_ID}
 />

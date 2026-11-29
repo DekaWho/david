@@ -62,6 +62,13 @@ const {
     // pasarle copy escrito en el repo, nunca nada que venga de la URL.
     telefonoLabel = "Whatsapp",
     telefonoNota,
+    // `preguntaFiltro`: pregunta abierta y obligatoria al final del paso 2
+    // de `contacto` (p.ej. algo que solo sabe quien ha visto el anuncio
+    // entero). Filtra a quien agenda por impulso. La respuesta viaja como
+    // fields[respuesta_filtro], así que ese slug debe existir como campo
+    // custom en MailerLite o se descarta en silencio. No se valida si
+    // acierta: la lee David antes de la llamada.
+    preguntaFiltro,
     // `consentimiento`: casilla obligatoria junto al email, sin marcar de
     // inicio, que sustituye a la nota de privacidad. El valor es el texto
     // de la casilla; detrás se añade el enlace «políticas de privacidad». Sin marcarla, scripts.js no deja pasar del paso 1 ni
@@ -249,6 +256,22 @@ const preguntas = [
                         Te falta poner tu teléfono
                     </span>
                 </div>
+                {preguntaFiltro && (
+                    <label class="optin-campo" data-campo="respuesta_filtro">
+                        <span class="optin-campo-label">
+                            {preguntaFiltro}<span class="optin-obligatorio" aria-hidden="true">*</span>
+                        </span>
+                        <input
+                            type="text"
+                            name="respuesta_filtro"
+                            autocomplete="off"
+                            aria-required="true"
+                        />
+                        <span class="optin-error" hidden>
+                            Te falta responder esta pregunta
+                        </span>
+                    </label>
+                )}
             </div>
         </>
     )}
