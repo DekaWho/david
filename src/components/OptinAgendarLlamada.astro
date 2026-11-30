@@ -27,7 +27,10 @@ const {
     successUrl = "/elegir-hora",
     // Filtro para quien agenda sin haber visto el anuncio entero: la
     // respuesta está en el vídeo («que se atrevan», «que no tengan miedo»).
-    preguntaFiltro = "En el anuncio en vídeo, ¿qué cualidad digo que quiero en un closer?",
+    // El paréntesis descarta la respuesta fácil: el vídeo abre pidiendo
+    // closers capaces de escuchar dos minutos, y quien solo vio el arranque
+    // contestaba eso.
+    preguntaFiltro = "En el anuncio en vídeo, ¿qué cualidad digo que busco en un closer? (y NO es que puedas escuchar 2 minutos)",
     ...rest
 } = Astro.props;
 ---
