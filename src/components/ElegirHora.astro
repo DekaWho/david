@@ -33,7 +33,7 @@ const ML_ACCOUNT_ID = "1628594";
    ANTELACION_H horas vista (a las 10:00 lo primero que se ofrece son las
    15:00 de ese mismo día). */
 const HORA_INICIO = 10;
-const HORA_FIN = 20;
+const HORA_FIN = 19;
 const DIAS = 3;
 const ANTELACION_H = 5;
 
@@ -41,6 +41,18 @@ const horas = [];
 for (let h = HORA_INICIO; h <= HORA_FIN; h++) {
     horas.push(`${h}:00`);
 }
+
+/* Días con agenda recortada: para cada fecha (AAAA-MM-DD), las únicas horas
+   que se ofrecen ese día; el resto se esconden. Arreglo a mano mientras el
+   selector no lea los huecos libres del calendario. Las fechas pasadas no
+   hacen nada: se pueden ir borrando. */
+const HORAS_POR_DIA = {
+    "2026-12-01": ["12:00", "13:00", "15:00"],
+    "2026-12-02": ["10:00", "11:00", "15:00", "16:00", "17:00", "18:00", "19:00"],
+    // Fuera de viernes a domingo: una lista vacía quita el día entero.
+    "2026-12-04": [],
+    "2026-12-05": [],
+};
 
 const {
     successUrl = "/llamada-recibida",
@@ -55,6 +67,7 @@ const {
     data-ml-account={ML_ACCOUNT_ID}
     data-dias={DIAS}
     data-antelacion={ANTELACION_H}
+    data-horas-por-dia={JSON.stringify(HORAS_POR_DIA)}
 >
     {/* Solo visible para quien llega sin datos guardados (enlace directo,
         otra pestaña): sin email no hay a quién apuntar la cita. */}
@@ -161,7 +174,21 @@ const {
                 };
             },
         );
-        const ultimaHora = Math.max(...chipsHora.map((c) => c.minutos));
+        /* Horas que se ofrecen un día: las de HORAS_POR_DIA si ese día está
+           recortado; si no, todas. */
+        let horasPorDia = {};
+        try {
+            horasPorDia = JSON.parse(form.dataset.horasPorDia || "{}");
+        } catch (_) {}
+        const ofrecida = (fecha, chip) =>
+            !horasPorDia[fecha] || horasPorDia[fecha].includes(chip.radio.value);
+        const ultimaHoraDe = (fecha) =>
+            Math.max(
+                -1,
+                ...chipsHora
+                    .filter((c) => ofrecida(fecha, c))
+                    .map((c) => c.minutos),
+            );
 
         /* Días: los primeros con hueco contando desde hoy, sin domingos. Hoy
            entra solo si aún queda alguna hora más allá del corte. El value
@@ -197,8 +224,12 @@ const {
         ) {
             if (salto > 0) cursor.setDate(cursor.getDate() + 1);
             if (cursor.getDay() === 0) continue;
-            if (salto === 0 && corteHoy > ultimaHora) continue;
-            reservables.push(clave(cursor));
+            const fecha = clave(cursor);
+            /* Fuera un día recortado sin horas, y hoy si ya no le queda
+               ninguna más allá del corte. */
+            if (ultimaHoraDe(fecha) < 0) continue;
+            if (salto === 0 && corteHoy > ultimaHoraDe(fecha)) continue;
+            reservables.push(fecha);
         }
 
         /* Hoja de calendario de dos semanas, de lunes a domingo: la actual
@@ -242,13 +273,17 @@ const {
         }
 
         /* Con hoy elegido desaparecen las horas anteriores al corte (y se
-           desmarca la que hubiera); cualquier otro día las ofrece todas. El
-           primer día va marcado de inicio para que las horas a la vista ya
-           sean las reservables. */
+           desmarca la que hubiera); en un día recortado, las que no están en
+           HORAS_POR_DIA. El primer día va marcado de inicio para que las
+           horas a la vista ya sean las reservables. */
         const filtrarHoras = () => {
-            const esHoy = !!cajaDias.querySelector("input[data-hoy]:checked");
-            chipsHora.forEach(({ radio, chip, minutos }) => {
-                const fuera = esHoy && minutos < corteHoy;
+            const marcado = cajaDias.querySelector("input:checked");
+            const esHoy = !!marcado?.hasAttribute("data-hoy");
+            const fecha = marcado?.value;
+            chipsHora.forEach((c) => {
+                const { radio, chip, minutos } = c;
+                const fuera =
+                    (esHoy && minutos < corteHoy) || !ofrecida(fecha, c);
                 chip.hidden = fuera;
                 radio.disabled = fuera;
                 if (fuera) radio.checked = false;
