@@ -30,8 +30,11 @@ const ML_ACCOUNT_ID = "1628594";
 /* Huecos ofrecidos, en hora peninsular española: solo horas en punto, desde
    HORA_INICIO hasta HORA_FIN, ambas incluidas (HORA_FIN es la última hora a
    la que puede empezar una llamada). Los días los pinta el script, porque
-   dependen del momento de la visita: los DIAS primeros con hueco contando
-   desde hoy, sin domingos, y dejando fuera las horas a menos de
+   dependen del momento de la visita: los que tienen hueco en los DIAS días
+   naturales que empiezan hoy (o mañana, si hoy ya no queda hueco), sin
+   fines de semana ni días cerrados. Si
+   todos están cerrados no se ofrece nada, salvo los días de ABRIR_ANTES.
+   Deja fuera las horas a menos de
    ANTELACION_H horas vista (a las 10:00 lo primero que se ofrece son las
    15:00 de ese mismo día). */
 const HORA_INICIO = 10;
@@ -51,11 +54,16 @@ for (let h = HORA_INICIO; h <= HORA_FIN; h++) {
 const HORAS_POR_DIA = {
     "2026-12-01": ["12:00", "13:00", "15:00"],
     "2026-12-02": ["16:00"],
-    "2026-12-03": ["18:00", "19:00"],
+    "2026-12-03": [],
     // Fuera de viernes a domingo: una lista vacía quita el día entero.
     "2026-12-04": [],
     "2026-12-05": [],
 };
+
+/* Días que se ofrecen aunque aún queden fuera de la ventana de DIAS días.
+   Para cuando hay varios días cerrados seguidos con los anuncios en marcha
+   y hace falta al menos un hueco. Las fechas pasadas no hacen nada. */
+const ABRIR_ANTES = ["2026-12-07"];
 
 const {
     successUrl = "/llamada-recibida",
@@ -71,6 +79,7 @@ const {
     data-dias={DIAS}
     data-antelacion={ANTELACION_H}
     data-horas-por-dia={JSON.stringify(HORAS_POR_DIA)}
+    data-abrir-antes={JSON.stringify(ABRIR_ANTES)}
 >
     {/* Solo visible para quien llega sin datos guardados (enlace directo,
         otra pestaña): sin email no hay a quién apuntar la cita. */}
@@ -103,6 +112,11 @@ const {
             Te falta elegir el día
         </p>
     </fieldset>
+
+    <p class="elegir-hora-sin-huecos" hidden>
+        Estos días no me quedan huecos libres. Vuelve a entrar en un par de
+        días y elige el que te venga bien.
+    </p>
 
     <fieldset class="optin-pregunta" data-grupo="hora">
         <legend>
@@ -217,23 +231,39 @@ const {
                 String(d.getMonth() + 1).padStart(2, "0"),
                 String(d.getDate()).padStart(2, "0"),
             ].join("-");
+        /* La ventana mira DIAS días naturales y ofrece los que tengan hueco. Los cerrados (sábados, domingos y los que
+           HORAS_POR_DIA deja vacíos) no se sustituyen por otros más
+           lejanos: un sábado ofrece lunes y martes, no el miércoles. Aparte
+           se suman los días de ABRIR_ANTES que aún no hayan pasado. */
         const hoy = new Date(anio, mes - 1, diaMes);
+        const dias = Number(form.dataset.dias);
+        const finDeSemana = (d) => d.getDay() === 0 || d.getDay() === 6;
+        const conHueco = (d, esHoy) => {
+            const fecha = clave(d);
+            if (finDeSemana(d) || ultimaHoraDe(fecha) < 0) return false;
+            return !(esHoy && corteHoy > ultimaHoraDe(fecha));
+        };
+        /* La ventana son DIAS días naturales: empieza hoy si aún queda hueco
+           hoy y, si no, mañana. */
         const reservables = [];
         const cursor = new Date(hoy);
-        for (
-            let salto = 0;
-            reservables.length < Number(form.dataset.dias);
-            salto++
-        ) {
-            if (salto > 0) cursor.setDate(cursor.getDate() + 1);
-            if (cursor.getDay() === 0) continue;
-            const fecha = clave(cursor);
-            /* Fuera un día recortado sin horas, y hoy si ya no le queda
-               ninguna más allá del corte. */
-            if (ultimaHoraDe(fecha) < 0) continue;
-            if (salto === 0 && corteHoy > ultimaHoraDe(fecha)) continue;
-            reservables.push(fecha);
+        if (!conHueco(cursor, true)) cursor.setDate(cursor.getDate() + 1);
+        for (let n = 0; n < dias; n++) {
+            if (n > 0) cursor.setDate(cursor.getDate() + 1);
+            if (conHueco(cursor, clave(cursor) === clave(hoy))) {
+                reservables.push(clave(cursor));
+            }
         }
+        let abrirAntes = [];
+        try {
+            abrirAntes = JSON.parse(form.dataset.abrirAntes || "[]");
+        } catch (_) {}
+        abrirAntes.forEach((fecha) => {
+            const d = new Date(`${fecha}T00:00:00`);
+            if (d < hoy || reservables.includes(fecha)) return;
+            if (conHueco(d, fecha === clave(hoy))) reservables.push(fecha);
+        });
+        reservables.sort();
 
         /* Hoja de calendario de dos semanas, de lunes a domingo: la actual
            y la siguiente. Los días reservables caben siempre dentro (son
@@ -246,6 +276,10 @@ const {
         inicio.setDate(inicio.getDate() - ((inicio.getDay() + 6) % 7));
         const fin = new Date(inicio);
         fin.setDate(fin.getDate() + 13);
+        /* Si el primer día libre cae más allá de las dos semanas, la hoja se
+           alarga hasta el domingo de esa semana para que se vea. */
+        const ultimo = new Date(`${reservables[reservables.length - 1]}T00:00:00`);
+        while (fin < ultimo) fin.setDate(fin.getDate() + 7);
         form.querySelector(".calendario-mes").textContent =
             inicio.getMonth() === fin.getMonth()
                 ? `${MESES[inicio.getMonth()]} ${inicio.getFullYear()}`
@@ -292,6 +326,14 @@ const {
                 if (fuera) radio.checked = false;
             });
         };
+        /* Sin ningún día con hueco, el aviso sustituye a las horas y al
+           botón: no hay nada que confirmar. */
+        if (!reservables.length) {
+            form.querySelector('[data-grupo="hora"]').hidden = true;
+            form.querySelector('button[type="submit"]').hidden = true;
+            form.querySelector(".elegir-hora-sin-huecos").hidden = false;
+            return;
+        }
         cajaDias.querySelector("input").checked = true;
         cajaDias.addEventListener("change", filtrarHoras);
         filtrarHoras();
