@@ -20,7 +20,9 @@
      desde el servidor: es la red de seguridad del envío anterior, que sale
      del navegador y puede perderse sin aviso (pasó con leads reales: cita
      en el calendario y nadie en MailerLite). Por eso este envío lleva
-     también el form-id, las UTM y el referrer. */
+     también el form-id, la respuesta a la pregunta filtro, las UTM y el
+     referrer: todo campo que el popup mande a MailerLite tiene que ir
+     también aquí, o se pierde cuando falla el envío del navegador. */
 const CALENDARIO_URL =
     "https://script.google.com/macros/s/AKfycbyRKF1b6Sb2k1NQ0wP1DLzK6v8i2GSLdmDl036JrxpCMAyVTIlmu5a4oXWvUcOVWvgd/exec";
 const ML_ACCOUNT_ID = "1628594";
@@ -377,6 +379,7 @@ const {
                             fecha: eleccion.fecha,
                             hora: eleccion.hora,
                             form: lead.formId,
+                            respuesta_filtro: leer("lead_respuesta_filtro"),
                             utm_source: leer("utm_source"),
                             utm_medium: leer("utm_medium"),
                             utm_content: leer("utm_content"),
