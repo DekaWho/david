@@ -42,15 +42,16 @@ const HORA_FIN = 19;
 const DIAS = 3;
 const ANTELACION_H = 5;
 
-const horas = [];
+const horasBase = [];
 for (let h = HORA_INICIO; h <= HORA_FIN; h++) {
-    horas.push(`${h}:00`);
+    horasBase.push(`${h}:00`);
 }
 
-/* Días con agenda recortada: para cada fecha (AAAA-MM-DD), las únicas horas
-   que se ofrecen ese día; el resto se esconden. Arreglo a mano mientras el
-   selector no lea los huecos libres del calendario. Las fechas pasadas no
-   hacen nada: se pueden ir borrando. */
+/* Días con agenda a mano: para cada fecha (AAAA-MM-DD), las únicas horas
+   que se ofrecen ese día; el resto se esconden. Puede incluir horas fuera
+   de HORA_INICIO–HORA_FIN: se pintan como chip solo ese día. Arreglo a mano
+   mientras el selector no lea los huecos libres del calendario. Las fechas
+   pasadas no hacen nada: se pueden ir borrando. */
 const HORAS_POR_DIA = {
     "2026-12-01": ["12:00", "13:00", "15:00"],
     "2026-12-02": ["16:00"],
@@ -58,12 +59,30 @@ const HORAS_POR_DIA = {
     // Fuera de viernes a domingo: una lista vacía quita el día entero.
     "2026-12-04": [],
     "2026-12-05": [],
+    "2026-12-07": ["13:00", "14:00", "15:00", "16:00"],
+    "2026-12-08": [
+        "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00",
+        "18:00", "19:00", "20:00",
+    ],
+    "2026-12-09": [
+        "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00",
+        "17:00",
+    ],
 };
+
+/* Chips: las horas base más las extra de HORAS_POR_DIA, en orden. */
+const aMinutos = (h) => {
+    const [hh, mm] = h.split(":").map(Number);
+    return hh * 60 + mm;
+};
+const horas = [
+    ...new Set([...horasBase, ...Object.values(HORAS_POR_DIA).flat()]),
+].sort((a, b) => aMinutos(a) - aMinutos(b));
 
 /* Días que se ofrecen aunque aún queden fuera de la ventana de DIAS días.
    Para cuando hay varios días cerrados seguidos con los anuncios en marcha
    y hace falta al menos un hueco. Las fechas pasadas no hacen nada. */
-const ABRIR_ANTES = ["2026-12-07"];
+const ABRIR_ANTES = ["2026-12-07", "2026-12-08", "2026-12-09"];
 
 const {
     successUrl = "/llamada-recibida",
@@ -79,6 +98,7 @@ const {
     data-dias={DIAS}
     data-antelacion={ANTELACION_H}
     data-horas-por-dia={JSON.stringify(HORAS_POR_DIA)}
+    data-horas-base={JSON.stringify(horasBase)}
     data-abrir-antes={JSON.stringify(ABRIR_ANTES)}
 >
     {/* Solo visible para quien llega sin datos guardados (enlace directo,
@@ -192,13 +212,15 @@ const {
             },
         );
         /* Horas que se ofrecen un día: las de HORAS_POR_DIA si ese día está
-           recortado; si no, todas. */
+           puesto a mano; si no, las base (HORA_INICIO–HORA_FIN). */
         let horasPorDia = {};
+        let horasBase = [];
         try {
             horasPorDia = JSON.parse(form.dataset.horasPorDia || "{}");
+            horasBase = JSON.parse(form.dataset.horasBase || "[]");
         } catch (_) {}
         const ofrecida = (fecha, chip) =>
-            !horasPorDia[fecha] || horasPorDia[fecha].includes(chip.radio.value);
+            (horasPorDia[fecha] || horasBase).includes(chip.radio.value);
         const ultimaHoraDe = (fecha) =>
             Math.max(
                 -1,
