@@ -61,10 +61,7 @@ const HORAS_POR_DIA = {
     "2026-12-05": [],
     "2026-12-07": ["13:00", "14:00", "15:00", "16:00"],
     "2026-12-08": [],
-    "2026-12-09": [
-        "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00",
-        "17:00",
-    ],
+    "2026-12-09": [],
     "2026-12-10": ["10:00", "11:00", "12:00", "18:00", "19:00"],
 };
 
@@ -80,7 +77,7 @@ const horas = [
 /* Días que se ofrecen aunque aún queden fuera de la ventana de DIAS días.
    Para cuando hay varios días cerrados seguidos con los anuncios en marcha
    y hace falta al menos un hueco. Las fechas pasadas no hacen nada. */
-const ABRIR_ANTES = ["2026-12-07", "2026-12-09", "2026-12-10"];
+const ABRIR_ANTES = ["2026-12-07", "2026-12-10"];
 
 const {
     successUrl = "/llamada-recibida",
